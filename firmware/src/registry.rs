@@ -188,6 +188,18 @@ macro_rules! dsview {
     };
 }
 
+/// `PXView`'s resources at a pinned commit: the PX Logic firmware, as
+/// sigrok-util's `sigrok-fwextract-px-logic` (its pull request 19) fetches it.
+macro_rules! pxview {
+    ($path:literal) => {
+        concat!(
+            "https://raw.githubusercontent.com/PXLogic/PXView/",
+            "8be58dea74acc300b772915b3adc368691db3075/PXView/res/",
+            $path
+        )
+    };
+}
+
 /// oxrok-firmware: firmware whose vendor allowed redistribution.
 macro_rules! oxrok_firmware {
     ($path:literal) => {
@@ -381,6 +393,24 @@ static PACKAGES: &[Package] = &[
             ("oxla-tn20k-la8-ddr.fs.json", Digest::Sha256("46e84bf825f553b817bb3f7b7d3f3ad72de46b8ce3cbab27fd98067e7f71568a")),
             ("oxla-tn20k-la8-adc.fs.json", Digest::Sha256("8504ea161a6323521a70dd81d73d148d050a34ea6566f33603d63c9ccef428dc")),
         ],
+    },
+    Package {
+        id: "px-logic",
+        title: "PX Logic 32, Logic 16 Pro, Plus and Base (PXView, 2026-12)",
+        // The MCU firmware the driver's protocol belongs to (version
+        // 0x56900028), and the two FPGA bitstreams loaded one after the
+        // other. The driver checks the MCU image's hash before writing it.
+        files: &["px-logic-mcu.fw", "px-logic-fpga-stage1.fw", "px-logic-fpga-stage2.fw"],
+        covers: &[],
+        downloads: &[
+            Download { name: "px-logic-mcu.fw", urls: &[pxview!("SCI_LOGIC.bin")], sha256: "da9b1e4912d3bc3757aa1d1ef71c4a19971bdc7ab66a6d31a9754fa82769ceaa", size: 25_804 },
+            Download { name: "px-logic-fpga-stage1.fw", urls: &[pxview!("hspi_ddr_RST.bin")], sha256: "1b4bf398a4cafd9d2fb0f118982ebc064db22ebdd50db36097610f82ec45ec69", size: 763_724 },
+            Download { name: "px-logic-fpga-stage2.fw", urls: &[pxview!("hspi_ddr.bin")], sha256: "aa2fb803a46886dc77633c7e6fec87ca0a699a3db6a7d22732d3084bd76dd514", size: 763_724 },
+        ],
+        manual: None,
+        note: Some("The vendor's files, from PXLogic's PXView repository on GitHub, which gives no terms of their own for them; they are downloaded onto this machine only."),
+        extract: None,
+        known: &[],
     },
     Package {
         id: "kingst-la",
@@ -640,5 +670,8 @@ mod tests {
             vec!["github.com", "release-assets.githubusercontent.com"]
         );
         assert_eq!(package_for("oxla-tn20k-la8-ddr.fs.json").unwrap().id, "oxla-tn20k");
+        assert_eq!(package("px-logic").unwrap().hosts(), vec!["raw.githubusercontent.com"]);
+        assert_eq!(package("px-logic").unwrap().download_size(), 25_804 + 2 * 763_724);
+        assert_eq!(package_for("px-logic-fpga-stage2.fw").unwrap().id, "px-logic");
     }
 }
